@@ -1,6 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { updateTag } from 'next/cache'
+import { CACHE_TAGS } from '@/lib/cache-tags'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export async function createCategory(label: string, slug: string) {
@@ -24,7 +25,7 @@ export async function createCategory(label: string, slug: string) {
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       })
-      .select()
+      .select('id, slug, label')
       .single()
 
     if (error) {
@@ -32,12 +33,7 @@ export async function createCategory(label: string, slug: string) {
       throw error
     }
 
-    console.log('[createCategory] Category created:', data)
-    
-    // Revalidar rutas relevantes
-    revalidatePath('/admin/categorias')
-    revalidatePath('/pedido-delivery')
-    revalidatePath('/')
+    updateTag(CACHE_TAGS.categories)
 
     return { success: true, data }
   } catch (err: any) {
@@ -70,7 +66,7 @@ export async function updateCategory(id: string, label: string, slug: string) {
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
-      .select()
+      .select('id, slug, label')
       .single()
 
     if (error) {
@@ -78,12 +74,7 @@ export async function updateCategory(id: string, label: string, slug: string) {
       throw error
     }
 
-    console.log('[updateCategory] Category updated:', data)
-
-    // Revalidar rutas relevantes
-    revalidatePath('/admin/categorias')
-    revalidatePath('/pedido-delivery')
-    revalidatePath('/')
+    updateTag(CACHE_TAGS.categories)
 
     return { success: true, data }
   } catch (err: any) {
@@ -112,38 +103,13 @@ export async function deleteCategory(id: string) {
       throw error
     }
 
-    console.log('[deleteCategory] Category deleted:', id)
-
-    // Revalidar rutas relevantes
-    revalidatePath('/admin/categorias')
-    revalidatePath('/pedido-delivery')
-    revalidatePath('/')
+    updateTag(CACHE_TAGS.categories)
+    // La FK borra en cascada los productos de la categoría
+    updateTag(CACHE_TAGS.products)
 
     return { success: true }
   } catch (err: any) {
     console.error('[deleteCategory] Exception:', err)
     return { success: false, error: err.message || 'Error al eliminar categoría' }
-  }
-}
-
-export async function loadCategories() {
-  try {
-    const supabase = createAdminClient()
-
-    const { data, error } = await supabase
-      .from('categories')
-      .select('id, label, slug, created_at, updated_at')
-      .order('label', { ascending: true })
-
-    if (error) {
-      console.error('[loadCategories] Supabase error:', error)
-      throw error
-    }
-
-    console.log('[loadCategories] Loaded:', data?.length, 'categories')
-    return { success: true, data }
-  } catch (err: any) {
-    console.error('[loadCategories] Exception:', err)
-    return { success: false, error: err.message || 'Error al cargar categorías' }
   }
 }

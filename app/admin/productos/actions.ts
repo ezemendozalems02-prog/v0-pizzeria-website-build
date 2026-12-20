@@ -1,13 +1,11 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { updateTag } from 'next/cache'
+import { CACHE_TAGS } from '@/lib/cache-tags'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-const REVALIDATE_PATHS = ['/', '/pedido-delivery', '/admin/productos']
-
-function revalidateAll() {
-  REVALIDATE_PATHS.forEach((p) => revalidatePath(p))
-}
+// Columnas que usa la tabla del panel (ver Product en page.tsx)
+const PRODUCT_COLUMNS = 'id, name, price, description, image, active, category_id, order_index'
 
 export async function createProduct(data: {
   name: string
@@ -39,12 +37,12 @@ export async function createProduct(data: {
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       })
-      .select()
+      .select(PRODUCT_COLUMNS)
       .single()
 
     if (error) throw error
 
-    revalidateAll()
+    updateTag(CACHE_TAGS.products)
     return { success: true, data: row }
   } catch (err: any) {
     console.error('[createProduct]', err)
@@ -83,12 +81,12 @@ export async function updateProduct(
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
-      .select()
+      .select(PRODUCT_COLUMNS)
       .single()
 
     if (error) throw error
 
-    revalidateAll()
+    updateTag(CACHE_TAGS.products)
     return { success: true, data: row }
   } catch (err: any) {
     console.error('[updateProduct]', err)
@@ -106,7 +104,7 @@ export async function deleteProduct(id: string) {
 
     if (error) throw error
 
-    revalidateAll()
+    updateTag(CACHE_TAGS.products)
     return { success: true }
   } catch (err: any) {
     console.error('[deleteProduct]', err)
@@ -127,7 +125,7 @@ export async function toggleProductActive(id: string, active: boolean) {
 
     if (error) throw error
 
-    revalidateAll()
+    updateTag(CACHE_TAGS.products)
     return { success: true }
   } catch (err: any) {
     console.error('[toggleProductActive]', err)

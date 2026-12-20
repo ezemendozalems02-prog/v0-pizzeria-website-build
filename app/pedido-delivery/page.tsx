@@ -1,12 +1,15 @@
 import { DeliveryCatalog } from "@/components/delivery-catalog"
 import { RealtimeBanner } from "@/components/realtime-banner"
+import { getCategories, getProducts } from "@/lib/site-data"
 
 export const metadata = {
   title: "Pedido Delivery | Totore",
   description: "Pedí tu pizza Totore favorita y enviá tu pedido por WhatsApp de forma simple.",
 }
 
-export default function DeliveryPage() {
+export default async function DeliveryPage() {
+  const [products, categories] = await Promise.all([getProducts(), getCategories()])
+
   return (
     <>
       {/* Hero Section */}
@@ -19,7 +22,7 @@ export default function DeliveryPage() {
       />
 
       {/* Catalog Section */}
-      <DeliveryCatalog />
+      <DeliveryCatalog products={products} storeCategories={categories} />
     </>
   )
 }

@@ -7,36 +7,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { createClient } from '@/lib/supabase/client'
-import type { SiteContent } from '@/lib/store'
+import { CONTENT_COLUMNS, defaultContent, mapContent, type SiteContent } from '@/lib/site-types'
+import { publishSiteChange } from '../actions'
 
 export default function ContenidoPage() {
   const supabase = createClient()
 
-  const [form, setForm] = useState<SiteContent>({
-    heroTitle: 'Pizza napolitana con identidad propia',
-    heroSubtitle: 'Pedí tu favorita o vení a buscarla. Totore es pizza, barrio y buena comida.',
-    heroBadge: 'Delivery desde las 20',
-    experienceTitle: 'Un lugar para cada momento',
-    experienceCards: [
-      {
-        icon: 'pizza',
-        title: 'Pizza Artesanal',
-        description: 'Pizza napolitana hecha con ingredientes de calidad y fermentación cuidada.',
-      },
-      {
-        icon: 'delivery',
-        title: 'Delivery Simple',
-        description: 'Pedí directo desde la web y mandá el pedido por WhatsApp en segundos.',
-      },
-      {
-        icon: 'share',
-        title: 'Para Compartir',
-        description: 'Pizza, cerveza y buena compañía. El combo perfecto.',
-      },
-    ],
-    uniqueTitle: 'Lo que nos hace únicos',
-    visitTitle: 'Vení a visitarnos',
-  })
+  const [form, setForm] = useState<SiteContent>(defaultContent)
 
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -53,23 +30,14 @@ export default function ContenidoPage() {
       setLoading(true)
       const { data, error: fetchError } = await supabase
         .from('site_content')
-        .select('*')
+        .select(CONTENT_COLUMNS)
         .eq('id', 'home')
         .single()
 
       if (fetchError) throw fetchError
 
       if (data) {
-        setForm({
-          heroTitle: data.hero_title,
-          heroSubtitle: data.hero_subtitle,
-          heroBadge: data.hero_badge,
-          experienceTitle: data.experience_title,
-          experienceCards: data.experience_cards,
-          uniqueTitle: data.unique_title,
-          visitTitle: data.visit_title,
-        })
-        console.log('[ADMIN] Contenido cargado desde DB')
+        setForm(mapContent(data))
       }
     } catch (err: any) {
       console.error('[ADMIN] Error cargando contenido:', err)
@@ -114,8 +82,9 @@ export default function ContenidoPage() {
 
       if (upsertError) throw upsertError
 
+      await publishSiteChange('content')
+
       setSuccess(true)
-      console.log('[ADMIN] Contenido guardado correctamente')
       setTimeout(() => setSuccess(false), 3000)
     } catch (err: any) {
       const msg = err.message || 'Error al guardar'

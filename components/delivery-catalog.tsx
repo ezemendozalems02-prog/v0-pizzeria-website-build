@@ -6,17 +6,20 @@ import { Search, ShoppingCart, Plus } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { useCart } from "@/lib/cart-context"
-import { useStore } from "@/lib/store"
-import { type Product } from "@/lib/products"
+import { isUnoptimizedSrc } from "@/lib/images"
+import type { StoreCategory, StoreProduct } from "@/lib/site-types"
 
-export function DeliveryCatalog() {
+export function DeliveryCatalog({
+  products,
+  storeCategories,
+}: {
+  products: StoreProduct[]
+  storeCategories: StoreCategory[]
+}) {
   const [searchQuery, setSearchQuery] = useState("")
   const [activeCategory, setActiveCategory] = useState<string>("todas")
   const { addItem, setIsCartOpen, totalItems } = useCart()
-  const { products: storeProducts, categories: storeCategories } = useStore()
 
-  // Use active products from store, fall back gracefully
-  const products = storeProducts.filter((p) => p.active)
   // Sort: Pizzas → No-Pizzas → Bebidas al final
   const sortedStoreCategories = [...storeCategories].sort((a, b) => {
     // Pizzas primero
@@ -66,7 +69,7 @@ export function DeliveryCatalog() {
     }).format(price)
   }
 
-  const handleAddItem = (product: Product) => {
+  const handleAddItem = (product: StoreProduct) => {
     addItem({
       id: product.id,
       name: product.name,
@@ -189,7 +192,7 @@ function ProductCard({
   onAdd,
   formatPrice,
 }: {
-  product: Product
+  product: StoreProduct
   onAdd: () => void
   formatPrice: (price: number) => string
 }) {
@@ -202,7 +205,8 @@ function ProductCard({
           alt={product.name}
           fill
           className="object-cover group-hover:scale-105 transition-transform duration-300"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          sizes="(max-width: 1024px) 50vw, 400px"
+          unoptimized={isUnoptimizedSrc(product.image)}
         />
       </div>
 

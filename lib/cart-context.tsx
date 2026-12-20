@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useState, useCallback, type ReactNode } from "react"
+import { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from "react"
 
 export interface CartItem {
   id: string
@@ -74,25 +74,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
     0
   )
 
-  return (
-    <CartContext.Provider
-      value={{
-        items,
-        addItem,
-        removeItem,
-        updateQuantity,
-        clearCart,
-        totalItems,
-        totalPrice,
-        isCartOpen,
-        setIsCartOpen,
-        lastAddedItem,
-        clearLastAdded,
-      }}
-    >
-      {children}
-    </CartContext.Provider>
+  const value = useMemo(
+    () => ({
+      items,
+      addItem,
+      removeItem,
+      updateQuantity,
+      clearCart,
+      totalItems,
+      totalPrice,
+      isCartOpen,
+      setIsCartOpen,
+      lastAddedItem,
+      clearLastAdded,
+    }),
+    [items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, isCartOpen, lastAddedItem, clearLastAdded]
   )
+
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
 
 export function useCart() {

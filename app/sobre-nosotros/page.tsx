@@ -53,6 +53,7 @@ export default function AboutPage() {
                 src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/banner%20principal%20inicio-sgLjm1UietPhuULpK6QoJWyqFRFgFj.jpg"
                 alt="Pizza Totore"
                 fill
+                sizes="(max-width: 1024px) 100vw, 600px"
                 className="object-cover rounded-xl"
               />
             </div>

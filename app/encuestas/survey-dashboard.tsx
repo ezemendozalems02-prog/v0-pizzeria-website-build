@@ -220,6 +220,37 @@ function exportCSV(data: SurveyResponse[]) {
   URL.revokeObjectURL(url)
 }
 
+/* ─── Data ───────────────────────────────────────────────────── */
+
+const PAGE_SIZE = 1000 // máximo de filas por petición de Supabase
+
+/**
+ * Trae solo las respuestas que no están en `known`: la primera carga baja todo
+ * (por páginas) y "Actualizar" baja únicamente las más nuevas.
+ */
+async function fetchNewResponses(known: SurveyResponse[]): Promise<SurveyResponse[]> {
+  const supabase = createClient()
+  const byId = new Map<string, SurveyResponse>()
+
+  for (let from = 0; ; from += PAGE_SIZE) {
+    let query = supabase
+      .from('survey_responses')
+      .select('id, product_quality, delivery_time, service_attention, order_origin, comment, customer_name, created_at')
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, from + PAGE_SIZE - 1)
+    if (known.length > 0) query = query.gte('created_at', known[0].created_at)
+
+    const { data, error } = await query
+    if (error) console.error('[survey] load error:', error)
+    for (const row of (data as SurveyResponse[]) ?? []) byId.set(row.id, row)
+    if (!data || data.length < PAGE_SIZE) break
+  }
+
+  for (const row of known) if (!byId.has(row.id)) byId.set(row.id, row)
+  return [...byId.values()]
+}
+
 /* ─── Main Dashboard ─────────────────────────────────────────── */
 
 export function SurveyDashboard() {
@@ -242,12 +273,7 @@ export function SurveyDashboard() {
 
   const load = async () => {
     setLoading(true)
-    const supabase = createClient()
-    const { data } = await supabase
-      .from('survey_responses')
-      .select('id, product_quality, delivery_time, service_attention, order_origin, comment, customer_name, created_at')
-      .order('created_at', { ascending: false })
-    setResponses((data as SurveyResponse[]) ?? [])
+    setResponses(await fetchNewResponses(responses))
     setLoading(false)
   }
 

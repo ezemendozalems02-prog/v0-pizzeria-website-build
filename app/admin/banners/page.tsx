@@ -12,6 +12,7 @@ import {
   X,
   LinkIcon,
 } from 'lucide-react'
+import { isUnoptimizedSrc } from '@/lib/images'
 import { useBannersContext, type Banner } from '@/components/banners-provider'
 import { saveBannerUrl } from './actions'
 
@@ -289,7 +290,8 @@ export default function BannersAdminPage() {
                       alt={PAGE_NAMES[banner.key] ?? banner.key}
                       fill
                       className="object-cover transition-all duration-500"
-                      unoptimized
+                      sizes="(max-width: 768px) 100vw, 512px"
+                      unoptimized={currentPreview !== banner.image_url || isUnoptimizedSrc(currentPreview)}
                       key={currentPreview}
                     />
                   ) : (

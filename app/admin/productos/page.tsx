@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { isUnoptimizedSrc } from '@/lib/images'
 import Image from 'next/image'
 import { Plus, Pencil, Trash2, Loader2, AlertCircle, CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -41,9 +42,9 @@ interface Product {
   active: boolean
   category_id: string
   order_index: number
-  created_at: string
-  updated_at: string
 }
+
+const byOrder = (a: Product, b: Product) => a.order_index - b.order_index
 
 interface Category {
   id: string
@@ -88,7 +89,7 @@ export default function ProductsPage() {
 
       const { data, error: err } = await supabase
         .from('products')
-        .select('*')
+        .select('id, name, price, description, image, active, category_id, order_index')
         .order('order_index', { ascending: true })
 
       if (err) throw err
@@ -158,7 +159,11 @@ export default function ProductsPage() {
 
     setSuccess(isCreating ? 'Producto creado correctamente' : 'Producto actualizado correctamente')
     setIsOpen(false)
-    await fetchProducts()
+    // Solo cambió este registro: se actualiza en memoria con la fila devuelta
+    const saved = result.data as Product
+    setProducts((prev) =>
+      (isCreating ? [...prev, saved] : prev.map((p) => (p.id === saved.id ? saved : p))).sort(byOrder)
+    )
   }
 
   const handleDelete = async () => {
@@ -177,8 +182,8 @@ export default function ProductsPage() {
     }
 
     setSuccess('Producto eliminado')
+    setProducts((prev) => prev.filter((p) => p.id !== deleteId))
     setDeleteId(null)
-    await fetchProducts()
   }
 
   const handleToggleActive = async (product: Product) => {
@@ -187,7 +192,9 @@ export default function ProductsPage() {
       setError(result.error ?? 'Error al cambiar estado')
       return
     }
-    await fetchProducts()
+    setProducts((prev) =>
+      prev.map((p) => (p.id === product.id ? { ...p, active: !product.active } : p))
+    )
   }
 
   const getCategoryLabel = (categoryId: string) => {
@@ -278,7 +285,8 @@ export default function ProductsPage() {
                               alt={product.name}
                               fill
                               className="object-cover"
-                              unoptimized
+                              sizes="40px"
+                              unoptimized={isUnoptimizedSrc(product.image)}
                             />
                           </div>
                         ) : (
@@ -413,7 +421,8 @@ export default function ProductsPage() {
                     alt="Preview"
                     fill
                     className="object-cover"
-                    unoptimized
+                    sizes="512px"
+                    unoptimized={form.image !== editingProduct?.image || isUnoptimizedSrc(form.image)}
                   />
                 </div>
               )}

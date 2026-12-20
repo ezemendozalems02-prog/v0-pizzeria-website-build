@@ -15,10 +15,6 @@ export interface Banner {
   id: string
   key: string
   image_url: string
-  overlay_text: string
-  overlay_button_text: string | null
-  overlay_button_link: string | null
-  updated_at: string
 }
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected'
@@ -50,11 +46,11 @@ export function BannersProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const client = supabase.current
 
-    // 1. Initial fetch — bypass Next.js cache with cache: 'no-store'
+    // 1. Initial fetch
     const loadBanners = async () => {
       const { data, error } = await client
         .from('banners')
-        .select('*')
+        .select('id, key, image_url')
       if (error) {
         console.error('[BannersProvider] load error:', error.message)
         setStatus('disconnected')

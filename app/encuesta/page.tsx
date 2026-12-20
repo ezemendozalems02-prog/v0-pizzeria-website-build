@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useCallback, useRef } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 type Rating = 'bad' | 'ok' | 'good' | null
@@ -96,6 +95,8 @@ export default function EncuestaPage() {
     setLoading(true)
     setError(null)
     try {
+      // Se carga recién al enviar: no pesa en la carga ni en la precarga del link
+      const { createClient } = await import('@/lib/supabase/client')
       const supabase = createClient()
       const ratingMap: Record<string, 'bad' | 'good' | 'excellent'> = {
         bad: 'bad', ok: 'good', good: 'excellent',

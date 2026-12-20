@@ -3,7 +3,8 @@ import { Open_Sans, Bricolage_Grotesque, Orbitron } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { CartProvider } from '@/lib/cart-context'
 import { StoreProvider } from '@/lib/store'
-import { BannersProvider } from '@/components/banners-provider'
+import { getSiteConfig } from '@/lib/site-data'
+import { SiteDataRefresher } from '@/components/site-data-refresher'
 import { Preloader } from '@/components/ui/preloader'
 import { Header } from '@/components/header'
 import { CartDrawer } from '@/components/cart-drawer'
@@ -50,28 +51,29 @@ export const viewport: Viewport = {
   maximumScale: 1,
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const config = await getSiteConfig()
+
   return (
     <html lang="es">
       <body className={`${openSans.variable} ${bricolage.variable} ${orbitron.variable} font-sans antialiased`}>
         <Preloader />
-        <BannersProvider>
-          <StoreProvider>
-            <CartProvider>
-              <Header />
-              <CartDrawer />
-              <AddedToast />
-              <main className="min-h-screen pt-16">
-                {children}
-              </main>
-              <Footer />
-            </CartProvider>
-          </StoreProvider>
-        </BannersProvider>
+        <StoreProvider config={config}>
+          <CartProvider>
+            <SiteDataRefresher />
+            <Header />
+            <CartDrawer />
+            <AddedToast />
+            <main className="min-h-screen pt-16">
+              {children}
+            </main>
+            <Footer config={config} />
+          </CartProvider>
+        </StoreProvider>
         <Analytics />
       </body>
     </html>

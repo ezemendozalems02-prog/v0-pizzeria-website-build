@@ -1,9 +1,7 @@
-"use client"
-
 import Link from "next/link"
 import Image from "next/image"
 import { Instagram, MessageCircle } from "lucide-react"
-import { useStore } from "@/lib/store"
+import type { SiteConfig } from "@/lib/site-types"
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -13,9 +11,7 @@ const navLinks = [
   { href: "/encuesta", label: "Encuesta de Satisfacción" },
 ]
 
-export function Footer() {
-  const { config } = useStore()
-
+export function Footer({ config }: { config: SiteConfig }) {
   return (
     <footer className="bg-secondary text-secondary-foreground">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">

@@ -24,6 +24,8 @@ interface Category {
   product_count?: number
 }
 
+const byLabel = (a: Category, b: Category) => a.label.localeCompare(b.label, "es")
+
 export default function CategoriasPage() {
   const supabase = createClient()
   const [categories, setCategories] = useState<Category[]>([])
@@ -99,7 +101,8 @@ export default function CategoriasPage() {
 
       setNewLabel("")
       setShowNew(false)
-      await loadCategories()
+      const created = result.data as Category
+      setCategories((prev) => [...prev, { ...created, product_count: 0 }].sort(byLabel))
     } catch (err: any) {
       setError(err?.message ?? "Error al agregar categoría")
     } finally {
@@ -127,7 +130,10 @@ export default function CategoriasPage() {
       if (!result.success) throw new Error(result.error)
 
       setEditingId(null)
-      await loadCategories()
+      const updated = result.data as Category
+      setCategories((prev) =>
+        prev.map((c) => (c.id === cat.id ? { ...c, ...updated } : c)).sort(byLabel)
+      )
     } catch (err: any) {
       setError(err?.message ?? "Error al actualizar categoría")
     } finally {
@@ -145,8 +151,8 @@ export default function CategoriasPage() {
 
       if (!result.success) throw new Error(result.error)
 
+      setCategories((prev) => prev.filter((c) => c.id !== deleteId))
       setDeleteId(null)
-      await loadCategories()
     } catch (err: any) {
       setError(err?.message ?? "Error al eliminar categoría")
     } finally {

@@ -65,13 +65,13 @@ export default function AdminDashboard() {
         const supabase = createClient()
 
         const [productsRes, categoriesRes] = await Promise.all([
-          supabase.from('products').select('id').eq('active', true),
-          supabase.from('categories').select('id'),
+          supabase.from('products').select('id', { count: 'exact', head: true }).eq('active', true),
+          supabase.from('categories').select('id', { count: 'exact', head: true }),
         ])
 
         setStats({
-          productsCount: productsRes.data?.length ?? 0,
-          categoriesCount: categoriesRes.data?.length ?? 0,
+          productsCount: productsRes.count ?? 0,
+          categoriesCount: categoriesRes.count ?? 0,
           loading: false,
         })
       } catch (error) {

@@ -1,6 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { updateTag } from 'next/cache'
+import { CACHE_TAGS } from '@/lib/cache-tags'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export async function saveBannerUrl(id: string, imageUrl: string) {
@@ -17,7 +18,7 @@ export async function saveBannerUrl(id: string, imageUrl: string) {
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
-      .select()
+      .select('id, image_url')
       .single()
 
     if (error) {
@@ -25,12 +26,7 @@ export async function saveBannerUrl(id: string, imageUrl: string) {
       throw error
     }
 
-    // Revalidate all pages that display banners
-    revalidatePath('/')
-    revalidatePath('/sobre-nosotros')
-    revalidatePath('/contacto')
-    revalidatePath('/pedido-delivery')
-    revalidatePath('/admin/banners')
+    updateTag(CACHE_TAGS.banners)
 
     return { success: true, data }
   } catch (err: any) {

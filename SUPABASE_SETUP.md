@@ -7,7 +7,6 @@
 - Tablas de base de datos creadas (productos, categorías, banners, contenido, configuración)
 - Datos iniciales insertados
 - Autenticación Supabase configurada
-- Middleware para proteger rutas
 - Login page actualizada para usar Supabase
 - Admin shell actualizado con autenticación real
 - Dashboard actualizado para leer de Supabase
@@ -15,7 +14,6 @@
 ⚠️ **Pendiente:**
 - Crear usuario admin en Supabase
 - Actualizar páginas admin (productos, categorías, banners, contenido, config) para usar Supabase
-- Conectar DeliveryCatalog para leer productos de Supabase en tiempo real
 
 ## Pasos para Completar
 
@@ -50,76 +48,12 @@ Esto creará:
    - Email: `admin@totore.com`
    - Contraseña: `admin123456`
 
-### 3. Actualizar Páginas Admin para Supabase
+### 3. Leer y escribir datos
 
-Las páginas admin actual todavía usan el store en memoria. Para completar la migración a Supabase:
+Ver [OPTIMIZACION_EGRESS.md](OPTIMIZACION_EGRESS.md). En resumen:
 
-**Archivos a actualizar:**
-- `/app/admin/productos/page.tsx` - Usar `supabase.from('products')`
-- `/app/admin/categorias/page.tsx` - Usar `supabase.from('categories')`
-- `/app/admin/banners/page.tsx` - Usar `supabase.from('banners')`
-- `/app/admin/contenido/page.tsx` - Usar `supabase.from('content')`
-- `/app/admin/configuracion/page.tsx` - Usar `supabase.from('config')`
-
-Patrón a seguir en cada página:
-
-```typescript
-'use client'
-import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
-
-export default function AdminPage() {
-  const [data, setData] = useState([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const fetchData = async () => {
-      const supabase = await createClient()
-      const { data, error } = await supabase.from('products').select('*')
-      if (!error) setData(data)
-      setLoading(false)
-    }
-    fetchData()
-  }, [])
-
-  // Resto del componente...
-}
-```
-
-### 4. Usar Query Helper
-
-En `/lib/supabase/queries.ts` están todas las funciones para interactuar con Supabase:
-
-```typescript
-import {
-  getProducts,
-  createProduct,
-  updateProduct,
-  deleteProduct,
-  getCategories,
-  getBanners,
-  getContent,
-  getConfig,
-} from '@/lib/supabase/queries'
-```
-
-### 5. Conectar DeliveryCatalog
-
-El catálogo de delivery ya está preparado para leer del store. Para conectarlo a Supabase:
-
-En `/components/delivery-catalog.tsx`, cambia:
-```typescript
-// De:
-const { products: storeProducts } = useStore()
-
-// A:
-const [products, setProducts] = useState([])
-useEffect(() => {
-  const supabase = await createClient()
-  const { data } = await supabase.from('products').select('*').eq('active', true)
-  setProducts(data || [])
-}, [])
-```
+- **Sitio público:** leer siempre con las funciones de `lib/site-data.ts` (servidor, con caché). No consultar Supabase desde componentes de cliente.
+- **Panel:** pedir solo las columnas necesarias y, tras guardar, actualizar el registro en memoria y llamar a `updateTag` con el tag de `lib/cache-tags.ts`.
 
 ## Estructura de Base de Datos
 
@@ -172,6 +106,6 @@ Asegúrate que están configuradas:
 ## Soporte
 
 Si tienes dudas:
-- Revisa los archivos en `/lib/supabase/queries.ts` para ejemplos de CRUD
+- Revisa `app/admin/productos/actions.ts` para ejemplos de CRUD
 - Consulta la documentación de Supabase: https://supabase.com/docs
 - El patrón `createClient()` se usa para obtener el cliente Supabase

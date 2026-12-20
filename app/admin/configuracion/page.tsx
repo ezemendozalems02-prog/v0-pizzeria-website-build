@@ -6,19 +6,35 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { useStore, type SiteConfig } from "@/lib/store"
+import { createClient } from "@/lib/supabase/client"
+import { useStore } from "@/lib/store"
+import { CONFIG_COLUMNS, mapConfig, type SiteConfig } from "@/lib/site-types"
+import { publishSiteChange } from "../actions"
 
 export default function ConfiguracionPage() {
-  const { config, setConfig } = useStore()
+  const { config } = useStore()
   const [form, setForm] = useState<SiteConfig>(config)
+  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Sincronizar el formulario cuando la config se termina de cargar desde la DB
+  // El formulario guarda la fila completa, así que se edita siempre sobre el
+  // valor actual de la DB y no sobre la copia cacheada del sitio público.
   useEffect(() => {
-    setForm(config)
-  }, [config])
+    const loadConfig = async () => {
+      const { data, error: loadError } = await createClient()
+        .from("site_config")
+        .select(CONFIG_COLUMNS)
+        .eq("id", "main")
+        .maybeSingle()
+
+      if (loadError) console.error("[ADMIN] Error cargando configuración:", loadError)
+      if (data) setForm(mapConfig(data))
+      setLoading(false)
+    }
+    loadConfig()
+  }, [])
 
   function set<K extends keyof SiteConfig>(key: K, value: SiteConfig[K]) {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -28,7 +44,23 @@ export default function ConfiguracionPage() {
     try {
       setSaving(true)
       setError(null)
-      await setConfig(form)
+      const { error: saveError } = await createClient().from("site_config").upsert(
+        {
+          id: "main",
+          whatsapp: form.whatsapp,
+          address: form.address,
+          hours: form.hours,
+          instagram: form.instagram,
+          footer_text: form.footerText,
+          map_embed_url: form.mapEmbedUrl,
+          shipping_cost: form.shippingCost,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" }
+      )
+      if (saveError) throw saveError
+
+      await publishSiteChange("config")
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     } catch (err: any) {
@@ -150,7 +182,7 @@ export default function ConfiguracionPage() {
 
       <Button
         onClick={handleSave}
-        disabled={saving}
+        disabled={saving || loading}
         className="bg-primary hover:bg-primary/90 text-white w-fit gap-2"
       >
         {saving && <Loader2 className="w-4 h-4 animate-spin" />}

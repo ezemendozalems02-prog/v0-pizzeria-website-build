@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
 import {
@@ -33,11 +33,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const [authed, setAuthed] = useState(false)
+  const verified = useRef(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [lastSaved, setLastSaved] = useState<Date | null>(null)
 
   useEffect(() => {
     if (pathname === "/admin/login") {
+      verified.current = false
       setAuthed(false)
       return
     }
@@ -45,13 +47,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     const checkAuth = async () => {
       try {
         const supabase = createClient()
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
+        // Al entrar se valida contra el servidor de Auth; al navegar dentro del
+        // panel alcanza con la sesión local (se renueva sola si venció).
+        const user = verified.current
+          ? (await supabase.auth.getSession()).data.session
+          : (await supabase.auth.getUser()).data.user
 
         if (!user) {
           router.replace("/admin/login")
         } else {
+          verified.current = true
           setAuthed(true)
           setLastSaved(new Date())
         }
